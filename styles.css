@@ -195,6 +195,9 @@ main:focus { outline: none; }
   mask-image: linear-gradient(to bottom, #000 0%, transparent 85%);
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 85%);
 }
+/* When the canvas takes over (script.js adds .has-canvas), the CSS dot pattern steps aside. It stays as the no-JS fallback. */
+.hero__grid.has-canvas { background-image: none; }
+.hero__grid canvas { display: block; width: 100%; height: 100%; }
 .hero__inner { position: relative; display: grid; gap: var(--space-7); align-items: end; }
 .hero__copy { display: grid; gap: var(--space-5); justify-items: start; }
 .eyebrow { color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; }

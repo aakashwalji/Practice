@@ -13,8 +13,8 @@ const CONFIG = {
 
 /* ---------- CONTENT: profile ---------- */
 const PROFILE = {
-  name: 'Your Name',
-  initials: 'YN',
+  name: 'AAKASH WALJI',
+  initials: 'AW',
   availability: { state: 'open', note: 'Open to new projects and select roles.' }, // 'open' | 'limited' | 'closed'
   links: {
     email: 'hello@example.com',
@@ -651,8 +651,142 @@ const PRINCIPLES = [
     $('#send-another').addEventListener('click', () => { success.hidden = true; form.hidden = false; $('#cf-name').focus(); });
   }
 
+  /* ---------- Hero: interactive dot field ---------- */
+  // A canvas dot grid that reacts to the pointer anywhere over the hero: nearby dots swell,
+  // drift away from the cursor and pick up the accent colour, easing back when it leaves.
+  // Static (no animation, no listeners) for reduced-motion users; paused while off-screen.
+  function initHeroFx() {
+    const hero = $('#top');
+    const wrap = $('.hero__grid');
+    const canvas = $('#hero-fx');
+    const ctx = canvas && canvas.getContext('2d');
+    if (!hero || !wrap || !ctx) return;
+    wrap.classList.add('has-canvas');
+
+    const SPACING = 28;     // matches the original dot pattern
+    const BASE_R = 1;       // resting dot radius (px)
+    const RADIUS = 170;     // pointer influence radius (px)
+    const LIFT = 2.2;       // extra radius at the pointer (px)
+    const PUSH = 7;         // how far dots drift away from the pointer (px)
+    const EASE = 0.14;      // pointer smoothing (0–1, higher = snappier)
+
+    let w = 0, h = 0, dpr = 1;
+    let rule = '#d9d5cb', accent = '#1f5f4a';
+    const target = { x: -9999, y: -9999, on: 0 };   // where the pointer is / whether it is over the hero
+    const cur = { x: -9999, y: -9999, s: 0 };       // smoothed pointer position and strength (0–1)
+    let raf = 0, visible = true;
+
+    const readColors = () => {
+      const cs = getComputedStyle(document.documentElement);
+      rule = cs.getPropertyValue('--rule').trim() || rule;
+      accent = cs.getPropertyValue('--accent').trim() || accent;
+    };
+
+    function resize() {
+      const r = wrap.getBoundingClientRect();
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = Math.max(1, Math.round(r.width));
+      h = Math.max(1, Math.round(r.height));
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, w, h);
+      const active = cur.s > 0.01;
+      const cols = Math.ceil(w / SPACING) + 1;
+      const rows = Math.ceil(h / SPACING) + 1;
+      const offset = SPACING / 2;
+
+      // Pass 1: resting dots, drawn in one path for speed.
+      ctx.fillStyle = rule;
+      ctx.beginPath();
+      const hot = [];
+      for (let j = 0; j < rows; j++) {
+        for (let i = 0; i < cols; i++) {
+          const x = i * SPACING + offset, y = j * SPACING + offset;
+          if (active) {
+            const dx = x - cur.x, dy = y - cur.y;
+            const d = Math.hypot(dx, dy);
+            if (d < RADIUS) {
+              const t = 1 - d / RADIUS;
+              const e = t * t * (3 - 2 * t) * cur.s;   // smoothstep falloff, scaled by pointer strength
+              if (e > 0.02) { hot.push(x, y, dx, dy, d, e); continue; }
+            }
+          }
+          ctx.moveTo(x + BASE_R, y);
+          ctx.arc(x, y, BASE_R, 0, Math.PI * 2);
+        }
+      }
+      ctx.fill();
+
+      // Pass 2: dots near the pointer, lifted and tinted.
+      if (hot.length) {
+        ctx.fillStyle = accent;
+        for (let k = 0; k < hot.length; k += 6) {
+          const x = hot[k], y = hot[k + 1], dx = hot[k + 2], dy = hot[k + 3], d = hot[k + 4] || 1, e = hot[k + 5];
+          const px = x + (dx / d) * PUSH * e;
+          const py = y + (dy / d) * PUSH * e;
+          const r = BASE_R + LIFT * e;
+          // Fading rule-coloured base so the dot does not pop in abruptly.
+          ctx.globalAlpha = 1 - e;
+          ctx.fillStyle = rule;
+          ctx.beginPath(); ctx.arc(px, py, BASE_R, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = Math.min(1, 0.25 + e * 0.9);
+          ctx.fillStyle = accent;
+          ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    function tick() {
+      raf = 0;
+      cur.x += (target.x - cur.x) * EASE;
+      cur.y += (target.y - cur.y) * EASE;
+      cur.s += (target.on - cur.s) * 0.12;
+      draw();
+      // Keep animating until the effect has fully eased out.
+      if (visible && (target.on || cur.s > 0.01)) raf = requestAnimationFrame(tick);
+    }
+    const wake = () => { if (!raf && visible) raf = requestAnimationFrame(tick); };
+
+    const setTarget = (e) => {
+      const r = wrap.getBoundingClientRect();
+      const x = e.clientX - r.left, y = e.clientY - r.top;
+      // First touch of the hero: start at the pointer so dots do not sweep in from off-screen.
+      if (cur.s < 0.01) { cur.x = x; cur.y = y; }
+      target.x = x; target.y = y; target.on = 1;
+      wake();
+    };
+
+    readColors();
+    resize();
+    new ResizeObserver(resize).observe(wrap);
+
+    // Re-read colours when the theme changes (manual toggle or OS setting).
+    new MutationObserver(() => { readColors(); draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); draw(); });
+
+    if (reduceMotion) return; // static dots only
+
+    hero.addEventListener('pointermove', setTarget, { passive: true });
+    hero.addEventListener('pointerdown', setTarget, { passive: true });
+    hero.addEventListener('pointerleave', () => { target.on = 0; wake(); });
+    hero.addEventListener('pointercancel', () => { target.on = 0; wake(); });
+
+    // Stop all work while the hero is scrolled out of view.
+    new IntersectionObserver(([en]) => {
+      visible = en.isIntersecting;
+      if (!visible) { target.on = 0; cur.s = 0; draw(); } else wake();
+    }).observe(hero);
+  }
+
   /* ---------- Boot ---------- */
   applyProfile();
+  initHeroFx();
   initTheme();
   initMenu();
   renderFilters();
