@@ -7,7 +7,6 @@ function App() {
       <CardTab />
     </>
   );
-  
 }
 
 export default App;
