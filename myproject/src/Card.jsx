@@ -1,15 +1,18 @@
-import logo from "./assets/A.jpg";
-function Card({ title, description, specs }) {
-  let spec = specs.map((spec) => <li>{spec}</li>);
-
+export default function Card({ product }) {
   return (
     <div className="card">
-      <img src={logo} />
-      <h2>{title}</h2>
-      <p>{description}</p>
-      <ul>{spec}</ul>
+      {console.log(product.title)}
+      <h3>{product.title}</h3>
+      <p className="features">
+        <ul>
+          {product.features.map((feature) => (
+            <li>{feature}</li>
+          ))}
+        </ul>
+      </p>
+      <p className="price">
+        <del>${product.oldprice}</del> ${product.newprice}
+      </p>
     </div>
   );
 }
-
-export default Card;

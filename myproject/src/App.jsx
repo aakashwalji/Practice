@@ -1,10 +1,10 @@
 import "./App.css";
-import ProfileBar from "./ProfileBar.jsx";
+import CardTab from "./CardTab";
 
 function App() {
   return (
     <>
-      <ProfileBar></ProfileBar>
+      <CardTab />
     </>
   );
 }
